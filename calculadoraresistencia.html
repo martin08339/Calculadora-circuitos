@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Circuitos Pro</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px; /* Margen extra para pantallas pequeñas */
+        }
+        .contenedor-calculadora {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+        h2 { text-align: center; color: #333; margin-top: 0; }
+        h3 { color: #0056b3; border-bottom: 2px solid #e0e0e0; padding-bottom: 5px; margin-top: 25px; }
+        .grupo-entrada { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #555; font-weight: bold; }
+        
+        .fila-input { display: flex; gap: 10px; }
+        
+        select, input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .error-input {
+            border-color: #dc3545 !important;
+            background-color: #f8d7da;
+        }
+
+        button {
+            padding: 10px;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        
+        .btn-calcular { background-color: #28a745; width: 100%; margin-top: 15px; font-size: 16px; padding: 15px;}
+        .btn-calcular:hover { background-color: #218838; }
+        
+        .btn-agregar { background-color: #007bff; margin-bottom: 10px; }
+        .btn-agregar:hover { background-color: #0069d9; }
+        
+        .btn-limpiar { background-color: #6c757d; width: 100%; margin-bottom: 15px; }
+        .btn-limpiar:hover { background-color: #5a6268; }
+
+        .btn-eliminar { background-color: #dc3545; padding: 10px 15px; }
+        .btn-eliminar:hover { background-color: #c82333; }
+
+        .resultado {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #e9ecef;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 18px;
+            color: #1a1a1a;
+            display: none;
+            animation: aparecer 0.5s ease-in-out; 
+        }
+        .resultado span { font-weight: bold; color: #0056b3; font-size: 22px;}
+
+        @keyframes aparecer {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="contenedor-calculadora">
+        <h2>Calculadora de Circuitos</h2>
+        
+        <h3>1. Fuentes de Voltaje (E)</h3>
+        <p style="font-size: 13px; color: #666; margin-top: 0;">Usa el signo menos (-) para voltajes con polaridad inversa.</p>
+        
+        <div id="contenedorVoltajes">
+            <div class="grupo-entrada">
+                <label>Voltaje 1 (V):</label>
+                <div class="fila-input">
+                    <input type="number" class="valor-voltaje" step="any" placeholder="Ej. 10 o -7">
+                </div>
+            </div>
+        </div>
+        <button class="btn-agregar" onclick="agregarCampo('voltaje')">+ Añadir otra fuente de voltaje</button>
+
+        <h3>2. Resistencias (R)</h3>
+        <div class="grupo-entrada">
+            <label for="tipoCircuito">Tipo de conexión de las resistencias:</label>
+            <select id="tipoCircuito">
+                <option value="serie">En Serie</option>
+                <option value="paralelo">En Paralelo</option>
+            </select>
+        </div>
+
+        <div id="contenedorResistencias">
+            <div class="grupo-entrada">
+                <label>Resistencia 1 (Ω):</label>
+                <div class="fila-input">
+                    <input type="number" class="valor-resistencia" min="0" step="any" placeholder="Ej. 100">
+                </div>
+            </div>
+        </div>
+        <button class="btn-agregar" onclick="agregarCampo('resistencia')">+ Añadir otra resistencia</button>
+
+        <hr style="border: 1px solid #e0e0e0; margin: 25px 0;">
+        <button class="btn-limpiar" onclick="location.reload()">Limpiar Toda la Calculadora</button>
+        <button class="btn-calcular" onclick="calcularCircuito()">Calcular Circuito Completo</button>
+
+        <div id="cajaResultado" class="resultado"></div>
+    </div>
+
+    <script>
+        // Función reutilizable para agregar campos de voltaje o resistencia
+        function agregarCampo(tipo) {
+            const contenedorId = tipo === 'voltaje' ? 'contenedorVoltajes' : 'contenedorResistencias';
+            const claseInput = tipo === 'voltaje' ? 'valor-voltaje' : 'valor-resistencia';
+            const etiqueta = tipo === 'voltaje' ? 'Voltaje Extra (V)' : 'Resistencia Extra (Ω)';
+            const placeholder = tipo === 'voltaje' ? 'Ej. 5 o -2' : 'Valor';
+            const atributoMin = tipo === 'resistencia' ? 'min="0"' : ''; // El voltaje sí puede ser negativo
+            
+            const contenedor = document.getElementById(contenedorId);
+            const nuevoDiv = document.createElement('div');
+            nuevoDiv.className = 'grupo-entrada';
+            
+            nuevoDiv.innerHTML = `
+                <label>${etiqueta}:</label>
+                <div class="fila-input">
+                    <input type="number" class="${claseInput}" ${atributoMin} step="any" placeholder="${placeholder}">
+                    <button class="btn-eliminar" onclick="eliminarFila(this)" title="Eliminar este elemento">X</button>
+                </div>
+            `;
+            contenedor.appendChild(nuevoDiv);
+        }
+
+        function eliminarFila(boton) {
+            boton.parentElement.parentElement.remove();
+            document.getElementById('cajaResultado').style.display = 'none';
+        }
+
+        function calcularCircuito() {
+            // 1. CÁLCULO DE VOLTAJE TOTAL (Suma algebraica simple)
+            const camposVoltaje = document.querySelectorAll('.valor-voltaje');
+            let voltajeTotal = 0;
+            
+            camposVoltaje.forEach(campo => {
+                const valor = parseFloat(campo.value);
+                if (!isNaN(valor)) {
+                    voltajeTotal += valor; // Suma directa, respeta el signo negativo si lo tiene
+                }
+            });
+
+            // 2. CÁLCULO DE RESISTENCIA TOTAL
+            const tipo = document.getElementById('tipoCircuito').value;
+            const camposResistencia = document.querySelectorAll('.valor-resistencia');
+            let resistenciaTotal = 0;
+            let valoresValidosResistencia = [];
+            let hayErrores = false;
+
+            camposResistencia.forEach(campo => {
+                campo.classList.remove('error-input');
+                const valor = parseFloat(campo.value);
+                
+                // Las resistencias no pueden ser negativas o vacías si se intenta calcular
+                if (campo.value !== "" && (isNaN(valor) || valor <= 0)) {
+                    campo.classList.add('error-input');
+                    hayErrores = true;
+                } else if (!isNaN(valor)) {
+                    valoresValidosResistencia.push(valor);
+                }
+            });
+
+            if (hayErrores) {
+                document.getElementById('cajaResultado').style.display = 'none';
+                return;
+            }
+
+            if (valoresValidosResistencia.length > 0) {
+                if (tipo === 'serie') {
+                    resistenciaTotal = valoresValidosResistencia.reduce((suma, actual) => suma + actual, 0);
+                } else if (tipo === 'paralelo') {
+                    let sumaInversas = valoresValidosResistencia.reduce((suma, actual) => suma + (1 / actual), 0);
+                    resistenciaTotal = 1 / sumaInversas;
+                }
+            }
+
+            // 3. MOSTRAR RESULTADOS
+            const cajaRes = document.getElementById('cajaResultado');
+            cajaRes.style.display = 'block';
+            
+            // Construimos el mensaje final combinando ambos cálculos
+            cajaRes.innerHTML = `
+                Voltaje Total (E<sub>T</sub>): <br><span>${voltajeTotal.toFixed(2)} V</span><br><br>
+                Resistencia Equivalente (R<sub>eq</sub>): <br><span>${resistenciaTotal.toFixed(2)} Ω</span>
+            `;
+        }
+    </script>
+</body>
+</html>
